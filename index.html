@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>컴팩트 듀얼 타이머 (자동저장 · 3초 예고음)</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px;
+      position: relative;
+      overflow-x: hidden;
+      --flash-max: 0.75;
+      --flash-mid: 0.12;
+    }
+
+    #screenFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #flashBanner {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.8);
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      letter-spacing: 0.5px;
+    }
+
+    @keyframes blinkBlue {
+      0%, 100% { opacity: 0; }
+      15%, 48%, 82% { opacity: var(--flash-max); background-color: #2563eb; }
+      32%, 65% { opacity: var(--flash-mid); background-color: #2563eb; }
+    }
+    @keyframes blinkRed {
+      0%, 100% { opacity: 0; }
+      15%, 48%, 82% { opacity: var(--flash-max); background-color: #dc2626; }
+      32%, 65% { opacity: var(--flash-mid); background-color: #dc2626; }
+    }
+    @keyframes blinkGreen {
+      0%, 100% { opacity: 0; }
+      15%, 48%, 82% { opacity: var(--flash-max); background-color: #059669; }
+      32%, 65% { opacity: var(--flash-mid); background-color: #059669; }
+    }
+
+    .anim-blue  { animation: blinkBlue 1.2s ease-in-out forwards; }
+    .anim-red   { animation: blinkRed 1.2s ease-in-out forwards; }
+    .anim-green { animation: blinkGreen 1.2s ease-in-out forwards; }
+
+    .wrap {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-all-start { background: #10b981; color: #052e16; }
+    .btn-all-reset { background: #475569; color: #fff; }
+    .btn-start { background: #2563eb; color: #fff; }
+    .btn-pause { background: #d97706; color: #fff; }
+    .btn-reset { background: #475569; color: #fff; }
+    .btn-test  { background: #334155; color: #e2e8f0; }
+    .btn-apply { background: #3b82f6; color: #fff; }
+    .btn-default { background: #334155; color: #e2e8f0; }
+
+    .sliders-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .mini-box {
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .mini-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 3px;
+    }
+    .mini-val {
+      color: #60a5fa;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 14px;
+      margin: 0;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .name-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #0f172a;
+      padding: 4px 7px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .name-chip span {
+      white-space: nowrap;
+      color: #93c5fd;
+    }
+    .name-chip input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tune-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .tune-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .tune-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #0f172a;
+      padding: 4px 7px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .tune-chip input[type="number"] {
+      width: 54px;
+      padding: 3px 5px;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .card.flash-1a { border-color: #60a5fa; background: #1e3a8a; }
+    .card.flash-1b { border-color: #f87171; background: #7f1d1d; }
+    .card.flash-2  { border-color: #34d399; background: #065f46; }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-1a { background: #1d4ed8; color: #dbeafe; }
+    .badge-1b { background: #b91c1c; color: #fee2e2; }
+    .badge-2  { background: #047857; color: #d1fae5; }
+
+    .time {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin: 2px 0;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .sub {
+      font-size: 11px;
+      color: #94a3b8;
+      min-height: 15px;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-controls {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+      margin-bottom: 7px;
+    }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .count {
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="screenFlash">
+    <div id="flashBanner">알림</div>
+  </div>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="top-row">
+        <div class="btn-group">
+          <button id="startAllBtn" class="btn-all-start">전체 시작</button>
+          <button id="pauseAllBtn" class="btn-pause">전체 정지</button>
+          <button id="resetAllBtn" class="btn-all-reset">전체 초기화</button>
+          <button id="testFlashBtn" class="btn-test">테스트</button>
+        </div>
+        <div class="toggle-group">
+          <label><input type="checkbox" id="preBeepCheck" checked /> 3초 예고음</label>
+          <label><input type="checkbox" id="flashCheck" checked /> 깜빡임</label>
+          <label><input type="checkbox" id="voiceCheck" checked /> 음성</label>
+        </div>
+      </div>
+
+      <div class="sliders-row">
+        <div class="mini-box">
+          <div class="mini-head">
+            <span>볼륨</span>
+            <span id="volumeLabel" class="mini-val">70%</span>
+          </div>
+          <input id="volumeSlider" type="range" min="0" max="100" value="70" />
+        </div>
+        <div class="mini-box">
+          <div class="mini-head">
+            <span>깜빡임 강도</span>
+            <span id="flashLabel" class="mini-val">75%</span>
+          </div>
+          <input id="flashSlider" type="range" min="0" max="100" value="75" />
+        </div>
+      </div>
+
+      <div class="names-grid">
+        <div class="name-chip">
+          <span>72초 이름</span>
+          <input id="nameT1A" type="text" value="72초 구간" placeholder="72초 이름" />
+        </div>
+        <div class="name-chip">
+          <span>42초 이름</span>
+          <input id="nameT1B" type="text" value="42초 구간" placeholder="42초 이름" />
+        </div>
+        <div class="name-chip">
+          <span>60초 이름</span>
+          <input id="nameT2" type="text" value="60초 알림" placeholder="60초 이름" />
+        </div>
+      </div>
+
+      <div class="tune-row">
+        <div class="tune-fields">
+          <div class="tune-chip">
+            <span>①-1</span>
+            <input id="inputT1A" type="number" min="0.5" max="3600" step="0.5" value="72" />
+            <span>초</span>
+          </div>
+          <div class="tune-chip">
+            <span>①-2</span>
+            <input id="inputT1B" type="number" min="0.5" max="3600" step="0.5" value="42" />
+            <span>초</span>
+          </div>
+          <div class="tune-chip">
+            <span>②</span>
+            <input id="inputT2" type="number" min="0.5" max="3600" step="0.5" value="60" />
+            <span>초</span>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button id="applyTimesBtn" class="btn-apply">시간 적용</button>
+          <button id="defaultTimesBtn" class="btn-default">기본(72/42/60)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div id="card1" class="card">
+        <div class="card-top">
+          <div id="title1" class="title">① 72초 구간 → 42초 구간</div>
+          <div id="badge1" class="badge badge-1a">72초 구간</div>
+        </div>
+        <div id="time1" class="time">01:12.0</div>
+        <div id="status1" class="sub">72초 구간(파랑) → 42초 구간(빨강) 무한 반복</div>
+
+        <div class="card-controls">
+          <button id="start1" class="btn-start">시작</button>
+          <button id="pause1" class="btn-pause">정지</button>
+          <button id="reset1" class="btn-reset">초기화</button>
+        </div>
+
+        <div class="card-foot">
+          <label><input type="checkbox" id="loop1" checked /> 무한 반복</label>
+          <div id="count1" class="count">사이클 0회</div>
+        </div>
+      </div>
+
+      <div id="card2" class="card">
+        <div class="card-top">
+          <div id="title2" class="title">② 60초 알림</div>
+          <div id="badge2" class="badge badge-2">60초 알림</div>
+        </div>
+        <div id="time2" class="time">01:00.0</div>
+        <div id="status2" class="sub">60초 알림마다 초록 깜빡임 + 알림</div>
+
+        <div class="card-controls">
+          <button id="start2" class="btn-start">시작</button>
+          <button id="pause2" class="btn-pause">정지</button>
+          <button id="reset2" class="btn-reset">초기화</button>
+        </div>
+
+        <div class="card-foot">
+          <label><input type="checkbox" id="loop2" checked /> 무한 반복</label>
+          <div id="count2" class="count">알림 0회</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "compact_dual_timer_settings_v1";
+    const DEFAULT_T1_A_SEC = 72;
+    const DEFAULT_T1_B_SEC = 42;
+    const DEFAULT_T2_SEC   = 60;
+
+    let t1ASec = DEFAULT_T1_A_SEC;
+    let t1BSec = DEFAULT_T1_B_SEC;
+    let t2Sec   = DEFAULT_T2_SEC;
+
+    let audioCtx = null;
+    const screenFlash = document.getElementById("screenFlash");
+    const flashBanner = document.getElementById("flashBanner");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const flashSlider = document.getElementById("flashSlider");
+    const volumeLabel = document.getElementById("volumeLabel");
+    const flashLabel = document.getElementById("flashLabel");
+    const preBeepCheck = document.getElementById("preBeepCheck");
+    const flashCheck = document.getElementById("flashCheck");
+    const voiceCheck = document.getElementById("voiceCheck");
+
+    const nameT1A = document.getElementById("nameT1A");
+    const nameT1B = document.getElementById("nameT1B");
+    const nameT2  = document.getElementById("nameT2");
+
+    const inputT1A = document.getElementById("inputT1A");
+    const inputT1B = document.getElementById("inputT1B");
+    const inputT2  = document.getElementById("inputT2");
+    const title1   = document.getElementById("title1");
+    const title2   = document.getElementById("title2");
+
+    function getName1A() {
+      return nameT1A.value.trim() || `${t1ASec}초 구간`;
+    }
+    function getName1B() {
+      return nameT1B.value.trim() || `${t1BSec}초 구간`;
+    }
+    function getName2() {
+      return nameT2.value.trim() || `${t2Sec}초 알림`;
+    }
+
+    function getVolumeScale() {
+      return Number(volumeSlider.value) / 100;
+    }
+
+    function applyFlashIntensity() {
+      const pct = Number(flashSlider.value);
+      flashLabel.textContent = `${pct}%`;
+      if (pct <= 0) {
+        document.body.style.setProperty("--flash-max", "0");
+        document.body.style.setProperty("--flash-mid", "0");
+      } else {
+        const maxOpacity = (pct / 100) * 0.92;
+        const midOpacity = Math.max(0.04, maxOpacity * 0.16);
+        document.body.style.setProperty("--flash-max", maxOpacity.toFixed(3));
+        document.body.style.setProperty("--flash-mid", midOpacity.toFixed(3));
+      }
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, durationSec, delaySec = 0, type = "sine", baseVolume = 0.28) {
+      const scale = getVolumeScale();
+      if (!audioCtx || scale <= 0) return;
+
+      const peakGain = Math.max(0.001, baseVolume * scale);
+      const start = audioCtx.currentTime + delaySec;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.0005, start);
+      gain.gain.exponentialRampToValueAtTime(peakGain, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0005, start + durationSec);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + durationSec + 0.02);
+    }
+
+    function playPreCountdownBeep(secLeft) {
+      if (!preBeepCheck.checked || !audioCtx || getVolumeScale() <= 0) return;
+      const freq = secLeft === 1 ? 920 : 740;
+      playTone(freq, 0.08, 0.0, "sine", 0.22);
+    }
+
+    function speak(text) {
+      const scale = getVolumeScale();
+      if (!voiceCheck.checked || scale <= 0 || !("speechSynthesis" in window)) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      utter.rate = 1.12;
+      utter.volume = Math.min(1, Math.max(0, scale));
+      window.speechSynthesis.speak(utter);
+    }
+
+    function triggerScreenBlink(animClass, labelText) {
+      if (!flashCheck.checked || Number(flashSlider.value) <= 0) return;
+      flashBanner.textContent = labelText;
+      screenFlash.classList.remove("anim-blue", "anim-red", "anim-green");
+      void screenFlash.offsetWidth;
+      screenFlash.classList.add(animClass);
+    }
+
+    function flashCard(cardEl, className) {
+      cardEl.classList.remove("flash-1a", "flash-1b", "flash-2");
+      void cardEl.offsetWidth;
+      cardEl.classList.add(className);
+      setTimeout(() => cardEl.classList.remove(className), 1200);
+    }
+
+    function formatMs(ms) {
+      const clamped = Math.max(0, ms);
+      const totalTenths = Math.ceil(clamped / 100);
+      const totalSeconds = Math.floor(totalTenths / 10);
+      const tenths = totalTenths % 10;
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+    }
+
+    function checkPreBeep(tracker, phaseDurationMs) {
+      if (!preBeepCheck.checked || phaseDurationMs <= 3200) return;
+      for (const sec of [3, 2, 1]) {
+        const threshold = sec * 1000;
+        if (tracker.remaining <= threshold && !tracker.beepsFired.has(sec)) {
+          tracker.beepsFired.add(sec);
+          playPreCountdownBeep(sec);
+        }
+      }
+    }
+
+    const t1 = {
+      phase: "A",
+      remaining: t1ASec * 1000,
+      running: false,
+      lastTick: null,
+      cycles: 0,
+      beepsFired: new Set(),
+      card: document.getElementById("card1"),
+      badge: document.getElementById("badge1"),
+      timeEl: document.getElementById("time1"),
+      statusEl: document.getElementById("status1"),
+      countEl: document.getElementById("count1"),
+      loopEl: document.getElementById("loop1")
+    };
+
+    function alertT1PhaseA() {
+      ensureAudio();
+      const labelA = getName1A();
+      const labelB = getName1B();
+      playTone(587.33, 0.16, 0.0, "triangle", 0.32);
+      playTone(783.99, 0.22, 0.2, "triangle", 0.32);
+      flashCard(t1.card, "flash-1a");
+      triggerScreenBlink("anim-blue", `${labelA} 종료 → ${labelB} 시작`);
+      speak(`${labelA} 끝, ${labelB} 시작`);
+      t1.statusEl.textContent = `${labelA} 완료 → ${labelB} 진행 중`;
+    }
+
+    function alertT1PhaseB() {
+      ensureAudio();
+      const labelA = getName1A();
+      const labelB = getName1B();
+      playTone(880, 0.15, 0.0, "sawtooth", 0.26);
+      playTone(880, 0.15, 0.18, "sawtooth", 0.26);
+      playTone(1174.66, 0.3, 0.36, "sawtooth", 0.28);
+      flashCard(t1.card, "flash-1b");
+      triggerScreenBlink("anim-red", `${labelB} 종료`);
+      speak(`${labelB} 종료`);
+      t1.statusEl.textContent = `${labelB} 완료 → 다음 ${labelA} 진행`;
+    }
+
+    function renderT1() {
+      const labelA = getName1A();
+      const labelB = getName1B();
+      title1.textContent = `① ${labelA} → ${labelB}`;
+      t1.timeEl.textContent = formatMs(t1.remaining);
+      t1.countEl.textContent = `사이클 ${t1.cycles}회`;
+      t1.badge.classList.remove("badge-1a", "badge-1b");
+      if (t1.phase === "A") {
+        t1.badge.textContent = `${labelA} (${t1ASec}s)`;
+        t1.badge.classList.add("badge-1a");
+      } else if (t1.phase === "B") {
+        t1.badge.textContent = `${labelB} (${t1BSec}s)`;
+        t1.badge.classList.add("badge-1b");
+      } else {
+        t1.badge.textContent = "완료";
+      }
+    }
+
+    function startT1() {
+      ensureAudio();
+      if (t1.phase === "DONE") {
+        t1.phase = "A";
+        t1.remaining = t1ASec * 1000;
+        t1.beepsFired.clear();
+      }
+      if (!t1.running) {
+        t1.running = true;
+        t1.lastTick = performance.now();
+        t1.statusEl.textContent = t1.phase === "A" ? `${getName1A()} 진행 중...` : `${getName1B()} 진행 중...`;
+        renderT1();
+      }
+    }
+
+    function pauseT1() {
+      t1.running = false;
+      t1.lastTick = null;
+      t1.statusEl.textContent = "일시정지됨";
+    }
+
+    function resetT1() {
+      t1.running = false;
+      t1.lastTick = null;
+      t1.phase = "A";
+      t1.remaining = t1ASec * 1000;
+      t1.cycles = 0;
+      t1.beepsFired.clear();
+      t1.statusEl.textContent = `${getName1A()}(파랑) → ${getName1B()}(빨강) 무한 반복`;
+      renderT1();
+    }
+
+    const t2 = {
+      remaining: t2Sec * 1000,
+      running: false,
+      lastTick: null,
+      count: 0,
+      beepsFired: new Set(),
+      card: document.getElementById("card2"),
+      badge: document.getElementById("badge2"),
+      timeEl: document.getElementById("time2"),
+      statusEl: document.getElementById("status2"),
+      countEl: document.getElementById("count2"),
+      loopEl: document.getElementById("loop2")
+    };
+
+    function alertT2() {
+      ensureAudio();
+      const label2 = getName2();
+      playTone(1046.50, 0.14, 0.0, "sine", 0.34);
+      playTone(1318.51, 0.28, 0.16, "sine", 0.34);
+      flashCard(t2.card, "flash-2");
+      triggerScreenBlink("anim-green", `${label2}!`);
+      speak(label2);
+      t2.statusEl.textContent = `${label2} 완료 → 재시작`;
+    }
+
+    function renderT2() {
+      const label2 = getName2();
+      title2.textContent = `② ${label2}`;
+      t2.badge.textContent = `${label2} (${t2Sec}s)`;
+      t2.timeEl.textContent = formatMs(t2.remaining);
+      t2.countEl.textContent = `알림 ${t2.count}회`;
+    }
+
+    function startT2() {
+      ensureAudio();
+      if (t2.remaining <= 0) {
+        t2.remaining = t2Sec * 1000;
+        t2.beepsFired.clear();
+      }
+      if (!t2.running) {
+        t2.running = true;
+        t2.lastTick = performance.now();
+        t2.statusEl.textContent = `${getName2()} 카운트다운 중...`;
+        renderT2();
+      }
+    }
+
+    function pauseT2() {
+      t2.running = false;
+      t2.lastTick = null;
+      t2.statusEl.textContent = "일시정지됨";
+    }
+
+    function resetT2() {
+      t2.running = false;
+      t2.lastTick = null;
+      t2.remaining = t2Sec * 1000;
+      t2.count = 0;
+      t2.beepsFired.clear();
+      t2.statusEl.textContent = `${getName2()}마다 초록 깜빡임 + 알림`;
+      renderT2();
+    }
+
+    function saveSettings() {
+      try {
+        const payload = {
+          t1ASec,
+          t1BSec,
+          t2Sec,
+          nameT1A: nameT1A.value,
+          nameT1B: nameT1B.value,
+          nameT2: nameT2.value,
+          volume: Number(volumeSlider.value),
+          flashIntensity: Number(flashSlider.value),
+          preBeep: preBeepCheck.checked,
+          flash: flashCheck.checked,
+          voice: voiceCheck.checked,
+          loop1: t1.loopEl.checked,
+          loop2: t2.loopEl.checked
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // 저장소 접근 제한 환경에서는 무시
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+
+        if (typeof saved.t1ASec === "number" && saved.t1ASec >= 0.5) t1ASec = saved.t1ASec;
+        if (typeof saved.t1BSec === "number" && saved.t1BSec >= 0.5) t1BSec = saved.t1BSec;
+        if (typeof saved.t2Sec === "number" && saved.t2Sec >= 0.5)   t2Sec = saved.t2Sec;
+
+        inputT1A.value = t1ASec;
+        inputT1B.value = t1BSec;
+        inputT2.value  = t2Sec;
+
+        if (typeof saved.nameT1A === "string") nameT1A.value = saved.nameT1A;
+        if (typeof saved.nameT1B === "string") nameT1B.value = saved.nameT1B;
+        if (typeof saved.nameT2 === "string")  nameT2.value  = saved.nameT2;
+
+        if (typeof saved.volume === "number") {
+          volumeSlider.value = Math.min(100, Math.max(0, saved.volume));
+        }
+        if (typeof saved.flashIntensity === "number") {
+          flashSlider.value = Math.min(100, Math.max(0, saved.flashIntensity));
+        }
+
+        if (typeof saved.preBeep === "boolean") preBeepCheck.checked = saved.preBeep;
+        if (typeof saved.flash === "boolean")   flashCheck.checked   = saved.flash;
+        if (typeof saved.voice === "boolean")   voiceCheck.checked   = saved.voice;
+        if (typeof saved.loop1 === "boolean")   t1.loopEl.checked    = saved.loop1;
+        if (typeof saved.loop2 === "boolean")   t2.loopEl.checked    = saved.loop2;
+
+        t1.remaining = t1ASec * 1000;
+        t2.remaining = t2Sec * 1000;
+      } catch (e) {
+        // 저장 데이터 파싱 실패 시 기본값 사용
+      }
+    }
+
+    function applyCustomTimes(nextA, nextB, next2) {
+      if (t1.running || t2.running) {
+        pauseT1();
+        pauseT2();
+      }
+      t1ASec = Math.max(0.5, Number(nextA) || DEFAULT_T1_A_SEC);
+      t1BSec = Math.max(0.5, Number(nextB) || DEFAULT_T1_B_SEC);
+      t2Sec   = Math.max(0.5, Number(next2) || DEFAULT_T2_SEC);
+
+      inputT1A.value = t1ASec;
+      inputT1B.value = t1BSec;
+      inputT2.value  = t2Sec;
+
+      t1.phase = "A";
+      t1.remaining = t1ASec * 1000;
+      t1.cycles = 0;
+      t1.beepsFired.clear();
+      t1.statusEl.textContent = `${t1ASec}초 / ${t1BSec}초 적용됨`;
+
+      t2.remaining = t2Sec * 1000;
+      t2.count = 0;
+      t2.beepsFired.clear();
+      t2.statusEl.textContent = `${t2Sec}초 주기 적용됨`;
+
+      saveSettings();
+      renderT1();
+      renderT2();
+    }
+
+    setInterval(() => {
+      const now = performance.now();
+
+      if (t1.running) {
+        const dt1 = now - t1.lastTick;
+        t1.lastTick = now;
+        t1.remaining -= dt1;
+
+        const currentPhaseMs = t1.phase === "A" ? t1ASec * 1000 : t1BSec * 1000;
+        checkPreBeep(t1, currentPhaseMs);
+
+        if (t1.remaining <= 0) {
+          if (t1.phase === "A") {
+            alertT1PhaseA();
+            t1.phase = "B";
+            t1.beepsFired.clear();
+            t1.remaining = (t1BSec * 1000) + t1.remaining;
+            checkPreBeep(t1, t1BSec * 1000);
+          } else if (t1.phase === "B") {
+            t1.cycles += 1;
+            alertT1PhaseB();
+            t1.beepsFired.clear();
+            if (t1.loopEl.checked) {
+              t1.phase = "A";
+              t1.remaining = (t1ASec * 1000) + t1.remaining;
+              checkPreBeep(t1, t1ASec * 1000);
+            } else {
+              t1.phase = "DONE";
+              t1.remaining = 0;
+              t1.running = false;
+              t1.lastTick = null;
+            }
+          }
+        }
+        renderT1();
+      }
+
+      if (t2.running) {
+        const dt2 = now - t2.lastTick;
+        t2.lastTick = now;
+        t2.remaining -= dt2;
+
+        checkPreBeep(t2, t2Sec * 1000);
+
+        if (t2.remaining <= 0) {
+          t2.count += 1;
+          alertT2();
+          t2.beepsFired.clear();
+          if (t2.loopEl.checked) {
+            t2.remaining = (t2Sec * 1000) + t2.remaining;
+            checkPreBeep(t2, t2Sec * 1000);
+          } else {
+            t2.remaining = 0;
+            t2.running = false;
+            t2.lastTick = null;
+          }
+        }
+        renderT2();
+      }
+    }, 50);
+
+    volumeSlider.addEventListener("input", () => {
+      volumeLabel.textContent = `${volumeSlider.value}%`;
+      saveSettings();
+    });
+
+    flashSlider.addEventListener("input", () => {
+      applyFlashIntensity();
+      saveSettings();
+    });
+
+    preBeepCheck.addEventListener("change", saveSettings);
+    flashCheck.addEventListener("change", saveSettings);
+    voiceCheck.addEventListener("change", saveSettings);
+    t1.loopEl.addEventListener("change", saveSettings);
+    t2.loopEl.addEventListener("change", saveSettings);
+
+    nameT1A.addEventListener("input", () => { renderT1(); saveSettings(); });
+    nameT1B.addEventListener("input", () => { renderT1(); saveSettings(); });
+    nameT2.addEventListener("input",  () => { renderT2(); saveSettings(); });
+
+    document.getElementById("start1").addEventListener("click", startT1);
+    document.getElementById("pause1").addEventListener("click", pauseT1);
+    document.getElementById("reset1").addEventListener("click", resetT1);
+
+    document.getElementById("start2").addEventListener("click", startT2);
+    document.getElementById("pause2").addEventListener("click", pauseT2);
+    document.getElementById("reset2").addEventListener("click", resetT2);
+
+    document.getElementById("startAllBtn").addEventListener("click", () => {
+      startT1();
+      startT2();
+    });
+    document.getElementById("pauseAllBtn").addEventListener("click", () => {
+      pauseT1();
+      pauseT2();
+    });
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      resetT1();
+      resetT2();
+    });
+
+    document.getElementById("applyTimesBtn").addEventListener("click", () => {
+      applyCustomTimes(inputT1A.value, inputT1B.value, inputT2.value);
+    });
+
+    document.getElementById("defaultTimesBtn").addEventListener("click", () => {
+      applyCustomTimes(DEFAULT_T1_A_SEC, DEFAULT_T1_B_SEC, DEFAULT_T2_SEC);
+    });
+
+    document.getElementById("testFlashBtn").addEventListener("click", () => {
+      alertT1PhaseA();
+    });
+
+    loadSettings();
+    volumeLabel.textContent = `${volumeSlider.value}%`;
+    applyFlashIntensity();
+    renderT1();
+    renderT2();
+  </script>
+</body>
+</html>
