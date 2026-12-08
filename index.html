@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>컴팩트 듀얼 타이머 (자동저장 · 3초 예고음)</title>
+  <title>컴팩트 듀얼 타이머 (접기 모드 지원)</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
     body {
@@ -15,7 +15,7 @@
       justify-content: flex-start;
       background: #0f172a;
       color: #f8fafc;
-      padding: 10px;
+      padding: 8px;
       position: relative;
       overflow-x: hidden;
       --flash-max: 0.75;
@@ -33,12 +33,12 @@
       justify-content: center;
     }
     #flashBanner {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       color: #ffffff;
       text-shadow: 0 3px 14px rgba(0, 0, 0, 0.8);
-      padding: 10px 20px;
-      border-radius: 14px;
+      padding: 9px 18px;
+      border-radius: 12px;
       background: rgba(15, 23, 42, 0.78);
       border: 2px solid rgba(255, 255, 255, 0.85);
       letter-spacing: 0.5px;
@@ -66,17 +66,17 @@
 
     .wrap {
       width: 100%;
-      max-width: 600px;
+      max-width: 580px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .panel {
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 12px;
-      padding: 8px 10px;
+      padding: 7px 9px;
     }
 
     .top-row {
@@ -89,24 +89,15 @@
 
     .btn-group {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       flex-wrap: wrap;
       align-items: center;
-    }
-
-    .toggle-group {
-      display: flex;
-      gap: 9px;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 600;
-      flex-wrap: wrap;
     }
 
     button {
       border: none;
       border-radius: 7px;
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -118,14 +109,39 @@
     .btn-pause { background: #d97706; color: #fff; }
     .btn-reset { background: #475569; color: #fff; }
     .btn-test  { background: #334155; color: #e2e8f0; }
+    .btn-toggle-settings { background: #0f172a; color: #93c5fd; border: 1px solid #3b82f6; }
     .btn-apply { background: #3b82f6; color: #fff; }
     .btn-default { background: #334155; color: #e2e8f0; }
+
+    /* 접히고 펼쳐지는 세부 설정 영역 */
+    .collapsible-settings {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .collapsible-settings.hidden {
+      display: none;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-wrap: wrap;
+      background: #0f172a;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
 
     .sliders-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
+      gap: 6px;
     }
     .mini-box {
       background: #0f172a;
@@ -154,9 +170,8 @@
 
     .names-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 6px;
-      margin-top: 8px;
     }
     .name-chip {
       display: flex;
@@ -191,12 +206,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-top: 8px;
     }
     .tune-fields {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
     }
     .tune-chip {
@@ -211,7 +225,7 @@
       color: #cbd5e1;
     }
     .tune-chip input[type="number"] {
-      width: 54px;
+      width: 52px;
       padding: 3px 5px;
       border-radius: 5px;
       border: 1px solid #475569;
@@ -225,15 +239,15 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 6px;
     }
 
     .card {
       background: #1e293b;
       border: 1.5px solid #334155;
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       text-align: center;
       transition: border-color 0.2s ease, background-color 0.2s ease;
     }
@@ -246,10 +260,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
     .title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: #e2e8f0;
       text-align: left;
@@ -258,9 +272,9 @@
       white-space: nowrap;
     }
     .badge {
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -269,27 +283,34 @@
     .badge-2  { background: #047857; color: #d1fae5; }
 
     .time {
-      font-size: 38px;
+      font-size: 34px;
       font-weight: 800;
       letter-spacing: 0.5px;
       margin: 2px 0;
       font-variant-numeric: tabular-nums;
-      line-height: 1.1;
+      line-height: 1.08;
     }
     .sub {
       font-size: 11px;
       color: #94a3b8;
-      min-height: 15px;
-      margin-bottom: 8px;
+      min-height: 14px;
+      margin-bottom: 6px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    body.collapsed-mode .sub {
+      display: none;
+    }
+    body.collapsed-mode .time {
+      margin: 4px 0 6px 0;
+    }
+
     .card-controls {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       justify-content: center;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
     }
     .card-foot {
       display: flex;
@@ -297,8 +318,8 @@
       justify-content: space-between;
       gap: 6px;
       background: #0f172a;
-      border-radius: 8px;
-      padding: 5px 8px;
+      border-radius: 7px;
+      padding: 4px 8px;
       font-size: 11px;
       color: #cbd5e1;
     }
@@ -329,66 +350,70 @@
           <button id="resetAllBtn" class="btn-all-reset">전체 초기화</button>
           <button id="testFlashBtn" class="btn-test">테스트</button>
         </div>
+        <button id="toggleSettingsBtn" class="btn-toggle-settings">설정 접기 ▲</button>
+      </div>
+
+      <div id="settingsDrawer" class="collapsible-settings">
         <div class="toggle-group">
           <label><input type="checkbox" id="preBeepCheck" checked /> 3초 예고음</label>
-          <label><input type="checkbox" id="flashCheck" checked /> 깜빡임</label>
-          <label><input type="checkbox" id="voiceCheck" checked /> 음성</label>
+          <label><input type="checkbox" id="flashCheck" checked /> 화면 깜빡임</label>
+          <label><input type="checkbox" id="voiceCheck" checked /> 음성 안내</label>
         </div>
-      </div>
 
-      <div class="sliders-row">
-        <div class="mini-box">
-          <div class="mini-head">
-            <span>볼륨</span>
-            <span id="volumeLabel" class="mini-val">70%</span>
+        <div class="sliders-row">
+          <div class="mini-box">
+            <div class="mini-head">
+              <span>볼륨</span>
+              <span id="volumeLabel" class="mini-val">70%</span>
+            </div>
+            <input id="volumeSlider" type="range" min="0" max="100" value="70" />
           </div>
-          <input id="volumeSlider" type="range" min="0" max="100" value="70" />
-        </div>
-        <div class="mini-box">
-          <div class="mini-head">
-            <span>깜빡임 강도</span>
-            <span id="flashLabel" class="mini-val">75%</span>
+          <div class="mini-box">
+            <div class="mini-head">
+              <span>깜빡임 강도</span>
+              <span id="flashLabel" class="mini-val">75%</span>
+            </div>
+            <input id="flashSlider" type="range" min="0" max="100" value="75" />
           </div>
-          <input id="flashSlider" type="range" min="0" max="100" value="75" />
         </div>
-      </div>
 
-      <div class="names-grid">
-        <div class="name-chip">
-          <span>72초 이름</span>
-          <input id="nameT1A" type="text" value="72초 구간" placeholder="72초 이름" />
+        <div class="names-grid">
+          <div class="name-chip">
+            <span>72초 이름</span>
+            <input id="nameT1A" type="text" value="72초 구간" placeholder="72초 이름" />
+          </div>
+          <div class="name-chip">
+            <span>42초 이름</span>
+            <input id="nameT1B" type="text" value="42초 구간" placeholder="42초 이름" />
+          </div>
+          <div class="name-chip">
+            <span>60초 이름</span>
+            <input id="nameT2" type="text" value="60초 알림" placeholder="60초 이름" />
+          </div>
         </div>
-        <div class="name-chip">
-          <span>42초 이름</span>
-          <input id="nameT1B" type="text" value="42초 구간" placeholder="42초 이름" />
-        </div>
-        <div class="name-chip">
-          <span>60초 이름</span>
-          <input id="nameT2" type="text" value="60초 알림" placeholder="60초 이름" />
-        </div>
-      </div>
 
-      <div class="tune-row">
-        <div class="tune-fields">
-          <div class="tune-chip">
-            <span>①-1</span>
-            <input id="inputT1A" type="number" min="0.5" max="3600" step="0.5" value="72" />
-            <span>초</span>
+        <div class="tune-row">
+          <div class="tune-fields">
+            <div class="tune-chip">
+              <span>①-1</span>
+              <input id="inputT1A" type="number" min="0.5" max="3600" step="0.5" value="72" />
+              <span>초</span>
+            </div>
+            <div class="tune-chip">
+              <span>①-2</span>
+              <input id="inputT1B" type="number" min="0.5" max="3600" step="0.5" value="42" />
+              <span>초</span>
+            </div>
+            <div class="tune-chip">
+              <span>②</span>
+              <input id="inputT2" type="number" min="0.5" max="3600" step="0.5" value="60" />
+              <span>초</span>
+            </div>
           </div>
-          <div class="tune-chip">
-            <span>①-2</span>
-            <input id="inputT1B" type="number" min="0.5" max="3600" step="0.5" value="42" />
-            <span>초</span>
+          <div class="btn-group">
+            <button id="applyTimesBtn" class="btn-apply">시간 적용</button>
+            <button id="defaultTimesBtn" class="btn-default">기본(72/42/60)</button>
           </div>
-          <div class="tune-chip">
-            <span>②</span>
-            <input id="inputT2" type="number" min="0.5" max="3600" step="0.5" value="60" />
-            <span>초</span>
-          </div>
-        </div>
-        <div class="btn-group">
-          <button id="applyTimesBtn" class="btn-apply">시간 적용</button>
-          <button id="defaultTimesBtn" class="btn-default">기본(72/42/60)</button>
         </div>
       </div>
     </div>
@@ -437,7 +462,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "compact_dual_timer_settings_v1";
+    const STORAGE_KEY = "compact_dual_timer_settings_v2";
     const DEFAULT_T1_A_SEC = 72;
     const DEFAULT_T1_B_SEC = 42;
     const DEFAULT_T2_SEC   = 60;
@@ -445,10 +470,14 @@
     let t1ASec = DEFAULT_T1_A_SEC;
     let t1BSec = DEFAULT_T1_B_SEC;
     let t2Sec   = DEFAULT_T2_SEC;
+    let settingsCollapsed = false;
 
     let audioCtx = null;
     const screenFlash = document.getElementById("screenFlash");
     const flashBanner = document.getElementById("flashBanner");
+    const settingsDrawer = document.getElementById("settingsDrawer");
+    const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
+
     const volumeSlider = document.getElementById("volumeSlider");
     const flashSlider = document.getElementById("flashSlider");
     const volumeLabel = document.getElementById("volumeLabel");
@@ -466,6 +495,18 @@
     const inputT2  = document.getElementById("inputT2");
     const title1   = document.getElementById("title1");
     const title2   = document.getElementById("title2");
+
+    function applyCollapsedUI() {
+      if (settingsCollapsed) {
+        settingsDrawer.classList.add("hidden");
+        document.body.classList.add("collapsed-mode");
+        toggleSettingsBtn.textContent = "설정 펴기 ▼";
+      } else {
+        settingsDrawer.classList.remove("hidden");
+        document.body.classList.remove("collapsed-mode");
+        toggleSettingsBtn.textContent = "설정 접기 ▲";
+      }
+    }
 
     function getName1A() {
       return nameT1A.value.trim() || `${t1ASec}초 구간`;
@@ -737,6 +778,7 @@
           t1ASec,
           t1BSec,
           t2Sec,
+          settingsCollapsed,
           nameT1A: nameT1A.value,
           nameT1B: nameT1B.value,
           nameT2: nameT2.value,
@@ -756,13 +798,14 @@
 
     function loadSettings() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("compact_dual_timer_settings_v1");
         if (!raw) return;
         const saved = JSON.parse(raw);
 
         if (typeof saved.t1ASec === "number" && saved.t1ASec >= 0.5) t1ASec = saved.t1ASec;
         if (typeof saved.t1BSec === "number" && saved.t1BSec >= 0.5) t1BSec = saved.t1BSec;
         if (typeof saved.t2Sec === "number" && saved.t2Sec >= 0.5)   t2Sec = saved.t2Sec;
+        if (typeof saved.settingsCollapsed === "boolean") settingsCollapsed = saved.settingsCollapsed;
 
         inputT1A.value = t1ASec;
         inputT1B.value = t1BSec;
@@ -882,6 +925,12 @@
       }
     }, 50);
 
+    toggleSettingsBtn.addEventListener("click", () => {
+      settingsCollapsed = !settingsCollapsed;
+      applyCollapsedUI();
+      saveSettings();
+    });
+
     volumeSlider.addEventListener("input", () => {
       volumeLabel.textContent = `${volumeSlider.value}%`;
       saveSettings();
@@ -936,6 +985,7 @@
     });
 
     loadSettings();
+    applyCollapsedUI();
     volumeLabel.textContent = `${volumeSlider.value}%`;
     applyFlashIntensity();
     renderT1();
